@@ -1,0 +1,12 @@
+package PwmMath(phaseCompare) where
+
+-- 相移比较：计算 (cnt - phase) mod (period + 1) < duty，避免 16 位无符号减法回绕误差
+phaseCompare :: Bit 16 -> Bit 16 -> Bit 16 -> Bit 16 -> Bool
+phaseCompare cnt period duty phase =
+  let p1 :: Bit 17
+      p1 = zeroExtend period + 1
+      ph :: Bit 16
+      ph = if phase > period then phase - (period + 1) else phase
+      rel :: Bit 16
+      rel = if cnt >= ph then cnt - ph else truncate (zeroExtend cnt + p1 - zeroExtend ph)
+  in rel < duty

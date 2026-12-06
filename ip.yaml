@@ -1,25 +1,26 @@
 name: pwm
-version: 0.1.0
-spec: '0.1'
+version: 0.2.0
+spec: '0.3'
 kind: ip
-lang: bsv
+lang:
+- bsv
+- bh
 identity:
   slug: pwm-tapeout-bsv
   display_name: Pulse-width modulator
-  summary: Configurable channels with dead time.
+  summary: Superclass PWM with minimal default silicon and optional deadtime, polarity,
+    phase shift, fault brake, capture, one-shot, SDM dither, and IRQ.
   category: peripheral
-  subcategories:
-  - pwm
-  ip_family: pwm
-  integration_profile:
-  - apb4-slave
   maturity: simulated
 contract:
-  version: 1
   ctrl:
-    shape: flat
     aw: 8
     dw: 32
+  irq:
+  - name: irq
+    kind: level
+    when:
+      irq: true
 params:
   channels:
     type: int
@@ -27,17 +28,87 @@ params:
     range:
     - 1
     - 8
+    desc: 通道数
 features:
   deadtime:
     type: bool
     default: false
-    area:
-      points:
-        '1': 248.36
-        '2': 281.68
-        '4': 610.96
-        '8': 1480.08
-      per: channels
+    desc: 互补输出死区插入
+  polarity:
+    type: bool
+    default: false
+    desc: 逐通道输出极性反转
+  phaseShift:
+    type: bool
+    default: false
+    desc: 逐通道相移控制
+  faultBrake:
+    type: bool
+    default: false
+    desc: 硬件故障刹车与锁存
+  capture:
+    type: bool
+    default: false
+    desc: 输入脉宽与周期捕获
+  oneShot:
+    type: bool
+    default: false
+    desc: 单脉冲精确输出模式
+  dither:
+    type: bool
+    default: false
+    desc: 一阶 SDM 小数占空比抖动
+  irq:
+    type: bool
+    default: false
+    desc: 周期/刹车/捕获中断输出
+  compMask:
+    type: int
+    default: 255
+    range:
+    - 0
+    - 255
+    desc: 允许互补 outn 输出的通道位掩码
+test:
+  unused:  # decoded directly in regs.access DWire wrapper to avoid PulseWire+Reg scheduling deadlock
+  - cap_ctrl_clr
+  - cap_ctrl_clr_wr
+  - fault_clr
+  - fault_clr_wr
+  - irq_clr_cap
+  - irq_clr_cap_wr
+  - irq_clr_fault
+  - irq_clr_fault_wr
+  - irq_clr_wrap
+  - irq_clr_wrap_wr
+  - irq_set_cap
+  - irq_set_cap_wr
+  - irq_set_fault
+  - irq_set_fault_wr
+  - irq_set_wrap
+  - irq_set_wrap_wr
+  - oneshot_trig
+  - oneshot_trig_wr
+  noarea:
+  - polarity
+  - phaseShift
+  - faultBrake
+  - capture
+  - oneShot
+  - dither
+  - irq
+  - compMask
+  extra:
+  - channels: 4
+    deadtime: true
+    polarity: true
+    phaseShift: true
+    faultBrake: true
+    capture: true
+    oneShot: true
+    dither: true
+    irq: true
+    compMask: 5
 emit:
 - kind: bsv
   package: Pwm
@@ -55,59 +126,8 @@ emit:
 deps:
   hwcore: ^0.1
   amba: ^0.1
-area:
-  base:
-    points:
-      '1': 1662.08
-      '2': 2165.52
-      '4': 2921.52
-      '8': 4665.36
-    per: channels
-  margin: 0.0633
-  model: points-additive
-  error:
-    bound: 0.068
-    sign: over
-    note: parameter curves stored as measured points, features added on top, 
-      then lifted by 0.0633 so that no untested combination predicts under; the 
-      worst came in 5.83 percent under before the lift
-  measured:
-  - at:
-      channels: 1
-      deadtime: false
-    um2: 1662.08
-  - at:
-      channels: 2
-      deadtime: false
-    um2: 2165.52
-  - at:
-      channels: 4
-      deadtime: false
-    um2: 2921.52
-  - at:
-      channels: 8
-      deadtime: false
-    um2: 4665.36
-  - at:
-      channels: 1
-      deadtime: true
-    um2: 1910.44
-  - at:
-      channels: 2
-      deadtime: true
-    um2: 2447.2
-  - at:
-      channels: 4
-      deadtime: true
-    um2: 3532.48
-  - at:
-      channels: 8
-      deadtime: true
-    um2: 6145.44
-  corner:
-    tool: ecc
-    pdk: ics55
-    freq_mhz: 100
-    measured: '2026-09-11'
-    toolchain: bsc 2026.01 · yosys 0.68+195 · ecc 0.1.0a11
-    gen_digest: sha256:be6af7e0bc21786e
+dt:
+  node: pwm
+  compatible:
+  - tape-out
+  - pwm

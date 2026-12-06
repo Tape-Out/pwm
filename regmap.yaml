@@ -1,28 +1,296 @@
 ip: pwm
-contract: { aw: 8, dw: 32 }
-base: 0x10003000
-size: 0x100
-params: [channels]
+contract:
+  aw: 8
+  dw: 32
+base: 268447744
+size: 256
+params:
+- channels
 regs:
-  - name: ctrl
-    offset: 0x00
-    desc: control
-    fields:
-      - { name: en,    bits: "0:0",   sw: rw, hw: r, reset: 0 }
-      - { name: align, bits: "1:1",   sw: rw, hw: r, reset: 0 }
-      - { name: imm,   bits: "2:2",   sw: rw, hw: r, reset: 0 }
-      - { name: presc, bits: "19:4",  sw: rw, hw: r, reset: 0 }
-  - name: period
-    offset: 0x04
-    desc: period
-    fields: [ { name: val, width: 16, sw: rw, hw: r, reset: 0 } ]
-  - name: duty
-    offset: 0x10
-    desc: duty per channel
-    array: { count: channels, stride: 4 }
-    fields: [ { name: val, width: 16, sw: rw, hw: r, reset: 0 } ]
-  - name: dead
-    offset: 0x40
-    desc: dead time
-    feature: deadtime
-    fields: [ { name: val, width: 8, sw: rw, hw: r, reset: 0 } ]
+- name: ctrl
+  offset: 0
+  desc: control
+  fields:
+  - name: en
+    bits: 0:0
+    sw: rw
+    hw: r
+    reset: 0
+  - name: align
+    bits: '1:1'
+    sw: rw
+    hw: r
+    reset: 0
+  - name: imm
+    bits: '2:2'
+    sw: rw
+    hw: r
+    reset: 0
+  - name: presc
+    bits: '19:4'
+    sw: rw
+    hw: r
+    reset: 0
+- name: period
+  offset: 4
+  desc: period
+  fields:
+  - name: val
+    width: 16
+    sw: rw
+    hw: r
+    reset: 0
+- name: pol
+  offset: 8
+  desc: output polarity invert mask
+  feature: polarity
+  fields:
+  - name: invert
+    width: channels
+    sw: rw
+    hw: r
+    reset: 0
+- name: oneshot
+  offset: 12
+  desc: one-shot channel mask and trigger
+  feature: oneShot
+  fields:
+  - name: mask
+    bits: '7:0'
+    sw: rw
+    hw: r
+    reset: 0
+  - name: trig
+    bits: '15:8'
+    sw: rw
+    hw: r
+    reset: 0
+    swmod: true
+- name: duty
+  offset: 16
+  desc: duty per channel
+  array:
+    count: channels
+    stride: 4
+  fields:
+  - name: val
+    width: 16
+    sw: rw
+    hw: r
+    reset: 0
+- name: dead
+  offset: 64
+  desc: dead time
+  feature: deadtime
+  fields:
+  - name: val
+    width: 8
+    sw: rw
+    hw: r
+    reset: 0
+- name: phase
+  offset: 80
+  desc: phase offset per channel
+  array:
+    count: channels
+    stride: 4
+  feature: phaseShift
+  fields:
+  - name: val
+    width: 16
+    sw: rw
+    hw: r
+    reset: 0
+- name: dither
+  offset: 112
+  desc: fractional duty (8-bit SDM) per channel
+  array:
+    count: channels
+    stride: 4
+  feature: dither
+  fields:
+  - name: frac
+    width: 8
+    sw: rw
+    hw: r
+    reset: 0
+- name: fault
+  offset: 144
+  desc: hardware fault brake control and status
+  feature: faultBrake
+  fields:
+  - name: en
+    bits: 0:0
+    sw: rw
+    hw: r
+    reset: 0
+  - name: pol
+    bits: '1:1'
+    sw: rw
+    hw: r
+    reset: 0
+  - name: clr
+    bits: '2:2'
+    sw: rw
+    hw: r
+    reset: 0
+    swmod: true
+  - name: latched
+    bits: '8:8'
+    sw: r
+    hw: w
+    reset: 0
+- name: cap_ctrl
+  offset: 148
+  desc: input capture control and clear
+  feature: capture
+  fields:
+  - name: en
+    bits: 0:0
+    sw: rw
+    hw: r
+    reset: 0
+  - name: clr
+    bits: '1:1'
+    sw: rw
+    hw: r
+    reset: 0
+    swmod: true
+  - name: valid
+    bits: '8:8'
+    sw: r
+    hw: w
+    reset: 0
+- name: cap_period
+  offset: 152
+  desc: captured period ticks
+  feature: capture
+  fields:
+  - name: val
+    width: 16
+    sw: r
+    hw: w
+    reset: 0
+- name: cap_width
+  offset: 156
+  desc: captured high pulse width ticks
+  feature: capture
+  fields:
+  - name: val
+    width: 16
+    sw: r
+    hw: w
+    reset: 0
+- name: irq_en
+  offset: 160
+  desc: interrupt enable
+  feature: irq
+  fields:
+  - name: wrap
+    bits: 0:0
+    sw: rw
+    hw: r
+    reset: 0
+  - name: fault
+    bits: '1:1'
+    sw: rw
+    hw: r
+    reset: 0
+  - name: cap
+    bits: '2:2'
+    sw: rw
+    hw: r
+    reset: 0
+- name: irq_clr
+  offset: 164
+  desc: interrupt clear (write 1)
+  feature: irq
+  fields:
+  - name: wrap
+    bits: 0:0
+    sw: w
+    hw: r
+    reset: 0
+    swmod: true
+  - name: fault
+    bits: '1:1'
+    sw: w
+    hw: r
+    reset: 0
+    swmod: true
+  - name: cap
+    bits: '2:2'
+    sw: w
+    hw: r
+    reset: 0
+    swmod: true
+- name: irq_sts
+  offset: 168
+  desc: interrupt status
+  feature: irq
+  fields:
+  - name: wrap
+    bits: 0:0
+    sw: r
+    hw: w
+    reset: 0
+  - name: fault
+    bits: '1:1'
+    sw: r
+    hw: w
+    reset: 0
+  - name: cap
+    bits: '2:2'
+    sw: r
+    hw: w
+    reset: 0
+- name: irq_set
+  offset: 172
+  desc: software interrupt test injection (write 1)
+  feature: irq
+  fields:
+  - name: wrap
+    bits: 0:0
+    sw: w
+    hw: r
+    reset: 0
+    swmod: true
+  - name: fault
+    bits: '1:1'
+    sw: w
+    hw: r
+    reset: 0
+    swmod: true
+  - name: cap
+    bits: '2:2'
+    sw: w
+    hw: r
+    reset: 0
+    swmod: true
+- name: arch_id
+  offset: 244
+  desc: JEP106 vendor and IP architecture ID
+  fields:
+  - name: val
+    width: 32
+    sw: r
+    hw: w
+    volatile: true
+- name: cap
+  offset: 248
+  desc: compile-time capability and channels discovery
+  fields:
+  - name: val
+    width: 32
+    sw: r
+    hw: w
+    volatile: true
+- name: version
+  offset: 252
+  desc: IP revision
+  fields:
+  - name: val
+    width: 32
+    sw: r
+    hw: w
+    volatile: true
